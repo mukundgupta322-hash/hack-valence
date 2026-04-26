@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack | Personal Expense Manager</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --accent: #3498db;
+            --bg: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--primary);
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0;
+            background: linear-gradient(135deg, var(--primary), #4ca1af);
+            color: white;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        /* Dashboard Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .stat-card h3 { margin: 0; font-size: 0.9rem; text-transform: uppercase; color: #7f8c8d; }
+        .stat-card p { margin: 10px 0 0; font-size: 1.8rem; font-weight: bold; }
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+        .text-accent { color: var(--accent); }
+
+        /* Input Sections */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) { .main-grid { grid-template-columns: 1fr; } }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        h2 { margin-top: 0; border-bottom: 2px solid var(--bg); padding-bottom: 10px; }
+
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        /* List Styling */
+        .expense-list {
+            list-style: none;
+            padding: 0;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .expense-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            align-items: center;
+        }
+
+        .category-tag {
+            font-size: 0.7rem;
+            background: #eee;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Mega Expense Manager</h1>
+        <p>Track your salary, bills, and lifestyle spending</p>
+    </header>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Total Salary</h3>
+            <p id="display-salary" class="text-success">$0</p>
+        </div>
+        <div class="stat-card">
+            <h3>This Month expenses</h3>
+            <p id="display-today" class="text-danger">$0</p>
+        </div>
+        <div class="stat-card">
+            <h3>Leftover Balance</h3>
+            <p id="display-balance" class="text-accent">$0</p>
+        </div>
+    </div>
+
+    <div class="main-grid">
+        <div class="card">
+            <h2>Monthly Setup</h2>
+            <div class="input-group">
+                <label>Enter Monthly Salary</label>
+                <input type="number" id="salary-input" placeholder="e.g. 5000" onchange="updateSalary()">
+            </div>
+            
+            <hr>
+            
+            <h2>Add Expense</h2>
+            <div class="input-group">
+                <label>Amount</label>
+                <input type="number" id="exp-amount" placeholder="0.00">
+            </div>
+            <div class="input-group">
+                <label>Category</label>
+                <select id="exp-category">
+                    <option value="Gym">Gym</option>
+                    <option value="Education">Education</option>
+                    <option value="Traveling">Traveling</option>
+                    <option value="Food">Food</option>
+                    <option value="Rent">Rent</option>
+                    <option value="Bills">Bills (Water/Electric)</option>
+                    <option value="Misc">Miscellaneous</option>
+                </select>
+            </div>
+            <button onclick="addExpense()">Add Expense</button>
+        </div>
+
+        <div class="card">
+            <h2>Recent Expenses</h2>
+            <ul id="expense-list" class="expense-list">
+                </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    let salary = 0;
+    let totalExpenses = 0;
+    let todayExpenses = 0;
+
+    function updateSalary() {
+        salary = parseFloat(document.getElementById('salary-input').value) || 0;
+        calculateBalances();
+    }
+
+    function addExpense() {
+        const amount = parseFloat(document.getElementById('exp-amount').value);
+        const category = document.getElementById('exp-category').value;
+
+        if (!amount || amount <= 0) {
+            alert("Please enter a valid amount");
+            return;
+        }
+
+        // Logic
+        totalExpenses += amount;
+        todayExpenses += amount; // Simplified: adding to daily total
+
+        // Update UI List
+        const list = document.getElementById('expense-list');
+        const item = document.createElement('li');
+        item.className = 'expense-item';
+        item.innerHTML = `
+            <span><strong>$${amount}</strong> <span class="category-tag">${category}</span></span>
+            <span style="color: #95a5a6; font-size: 0.8rem;">${new Date().toLocaleDateString()}</span>
+        `;
+        list.prepend(item);
+
+        // Reset inputs
+        document.getElementById('exp-amount').value = '';
+        
+        calculateBalances();
+    }
+
+    function calculateBalances() {
+        const leftover = salary - totalExpenses;
+        
+        document.getElementById('display-salary').innerText = `$${salary.toLocaleString()}`;
+        document.getElementById('display-today').innerText = `$${todayExpenses.toLocaleString()}`;
+        document.getElementById('display-balance').innerText = `$${leftover.toLocaleString()}`;
+
+        // Change balance color to red if overspending
+        const balanceDisplay = document.getElementById('display-balance');
+        if (leftover < 0) {
+            balanceDisplay.style.color = '#e74c3c';
+        } else {
+            balanceDisplay.style.color = '#3498db';
+        }
+    }
+</script>
+
+</body>
+</html>
